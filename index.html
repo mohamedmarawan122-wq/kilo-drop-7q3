@@ -41,7 +41,10 @@ h1 em{font-style:normal;color:var(--red)}
 .hang.live{animation:none;transition:transform .25s cubic-bezier(.2,.7,.2,1)}
 .hook{display:block;margin:20px auto 0;width:38px;height:22px;border:2px solid #777;border-bottom:0;border-radius:20px 20px 0 0;position:relative;z-index:2}
 .hang button{display:block;width:100%;margin-top:-6px;text-align:center}
-.hang img{width:100%;filter:drop-shadow(0 18px 14px rgba(0,0,0,.18))}
+.hang img{width:100%;height:auto;aspect-ratio:760/950}
+@media(hover:hover) and (pointer:fine){.hang img{filter:drop-shadow(0 18px 14px rgba(0,0,0,.18))}}
+@media(pointer:coarse){.hang{animation:none!important}.railwrap{scroll-snap-type:none}}
+.hang{will-change:auto}
 .tag{display:inline-block;margin-top:2px;font:500 12px var(--m);letter-spacing:.05em;text-transform:uppercase}
 .tag s{color:var(--mute);text-decoration:none;margin-left:8px}
 .hang button:hover .tag{color:var(--red)}
@@ -144,6 +147,24 @@ dialog::backdrop{background:rgba(17,17,17,.55)}
  .rail{min-width:1100px}
 }
 @media(prefers-reduced-motion:reduce){.hang{animation:none}}
+.paused .hang{animation-play-state:paused}
+
+.turn{position:relative;border-bottom:1px solid var(--ink);overflow:hidden;background:var(--bg)}
+.turn .bgtxt{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font:900 clamp(150px,34vw,520px)/.8 var(--d);color:transparent;-webkit-text-stroke:2px #d9d5cc;pointer-events:none;user-select:none;white-space:nowrap}
+.turn .hd{position:relative;display:flex;justify-content:space-between;align-items:flex-end;padding:clamp(40px,6vw,80px) clamp(16px,3vw,40px) 0;gap:20px}
+.turn h2{font:900 clamp(40px,6vw,84px)/.9 var(--d);text-transform:uppercase}
+.turn .hd p{font:400 12px var(--m);color:var(--mute);letter-spacing:.06em;max-width:28ch;text-align:right}
+#stage3d{position:relative;height:min(78vh,680px);min-height:420px;touch-action:pan-y;cursor:grab}
+#stage3d canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+#stage3d.drag{cursor:grabbing}
+.turn .ft{position:relative;display:flex;justify-content:space-between;align-items:center;padding:0 clamp(16px,3vw,40px) clamp(28px,4vw,48px);gap:16px}
+.turn .nm{font:900 clamp(30px,4vw,54px)/1 var(--d);text-transform:uppercase}
+.turn .nm small{display:block;font:500 12px var(--m);letter-spacing:.1em;color:var(--mute);margin-top:6px}
+.turn .ar{display:flex;gap:8px}
+.turn .ar button{border:1px solid var(--ink);width:46px;height:46px;font:500 18px var(--m)}
+.turn .ar button.go{width:auto;padding:0 20px;background:var(--ink);color:#fff;font:500 12px var(--m);letter-spacing:.1em;text-transform:uppercase}
+.turn .ar button:hover{background:var(--red);color:#fff;border-color:var(--red)}
+.turn.nogl .bgtxt,.turn.nogl #stage3d{display:none}
 </style>
 </head>
 <body>
@@ -167,6 +188,13 @@ dialog::backdrop{background:rgba(17,17,17,.55)}
   <div><b>Boxy</b><span>Dropped shoulder, cropped body</span></div>
   <div><b>Pre-washed</b><span>Shrinks before it reaches you</span></div>
   <div><b>48 h</b><span>Cairo and Alexandria delivery</span></div>
+</section>
+
+<section class="turn" id="turn" aria-label="Rotating hoodie ring">
+  <div class="bgtxt" aria-hidden="true">KILO</div>
+  <div class="hd"><h2>Spin the rail.</h2><p>Drag sideways. Fronts face out, backs face in.</p></div>
+  <div id="stage3d"></div>
+  <div class="ft"><div class="nm" id="tnm">Pine<small>EGP 1,550</small></div><div class="ar"><button id="tprev" aria-label="Previous">&larr;</button><button id="tnext" aria-label="Next">&rarr;</button><button class="go" id="tgo">Open</button></div></div>
 </section>
 
 <section class="sec" id="shop">
@@ -216,8 +244,8 @@ let bag=JSON.parse(localStorage.getItem('kilo_bag')||'[]');
 const save=()=>{localStorage.setItem('kilo_bag',JSON.stringify(bag));$('#count').textContent=bag.reduce((a,b)=>a+b.q,0)};
 const pid=id=>P.find(p=>p.id===id);
 // rail + grid
-$('#rail').innerHTML=P.map(p=>`<div class="hang"><span class="hook"></span><button data-open="${p.id}" aria-label="${p.name} hoodie, ${egp(p.price)}"><img src="img/${p.id}-front.webp" alt="${p.name} hoodie" loading="eager"><span class="tag">${p.name} ${egp(p.price)}${p.was?`<s>${egp(p.was)}</s>`:''}</span></button></div>`).join('');
-$('#grid').innerHTML=P.map((p,i)=>`<button class="card" data-open="${p.id}"><span class="n">0${i+1} / 06</span><img src="img/${p.id}-side.webp" alt="${p.name} hoodie" loading="lazy"><h3>${p.name}</h3><div class="row"><span>${egp(p.price)}</span><span class="add">View</span></div></button>`).join('');
+$('#rail').innerHTML=P.map(p=>`<div class="hang"><span class="hook"></span><button data-open="${p.id}" aria-label="${p.name} hoodie, ${egp(p.price)}"><img src="img/${p.id}-front.webp" alt="${p.name} hoodie" loading="eager" decoding="async" width="760" height="950"><span class="tag">${p.name} ${egp(p.price)}${p.was?`<s>${egp(p.was)}</s>`:''}</span></button></div>`).join('');
+$('#grid').innerHTML=P.map((p,i)=>`<button class="card" data-open="${p.id}"><span class="n">0${i+1} / 06</span><img src="img/${p.id}-side.webp" alt="${p.name} hoodie" loading="lazy" decoding="async" width="760" height="950"><h3>${p.name}</h3><div class="row"><span>${egp(p.price)}</span><span class="add">View</span></div></button>`).join('');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openP(b.dataset.open)});
 // pointer sway
 const hangs=[...document.querySelectorAll('.hang')];
@@ -287,6 +315,84 @@ function renderR(){
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 save();
+
+// ---- perf: pause sway while scrolling or offscreen
+(()=>{const hw=document.querySelector('.hero');let t;
+addEventListener('scroll',()=>{document.documentElement.classList.add('paused');clearTimeout(t);t=setTimeout(()=>document.documentElement.classList.remove('paused'),160)},{passive:true});
+if('IntersectionObserver' in window)new IntersectionObserver(e=>{hw.classList.toggle('paused',!e[0].isIntersecting)}).observe(hw)})();
+// ---- 3D ring, loaded only when near the viewport
+(()=>{
+const sec=$('#turn'),host=$('#stage3d');let started=false;
+const coarse=matchMedia('(pointer:coarse)').matches;
+function fail(){sec.classList.add('nogl')}
+async function start(){
+ if(started)return;started=true;
+ try{
+  const c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))return fail();
+  const T=await import('./lib/three.module.min.js');
+  const N=P.length,R=coarse?2.5:2.9;
+  const renderer=new T.WebGLRenderer({antialias:!coarse,alpha:true,powerPreference:'low-power'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,coarse?1.25:1.75));
+  host.appendChild(renderer.domElement);
+  const scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.1,50);
+  const ring=new T.Group();scene.add(ring);
+  const loader=new T.TextureLoader(),meshes=[];const upq=[];let pumping=false;function pump(){if(pumping)return;pumping=true;(function nx(){const t=upq.shift();if(!t){pumping=false;need=true;loop();return}renderer.initTexture(t);setTimeout(nx,70)})()}
+  const geo=new T.PlaneGeometry(2.2,2.75,10,12);
+  const base=geo.attributes.position.array.slice();
+  P.forEach((p,i)=>{
+   const a=i/N*Math.PI*2,g=new T.Group();
+   g.position.set(Math.sin(a)*R,0,Math.cos(a)*R);g.rotation.y=a;
+   ['front','back'].forEach(v=>{
+    const tx=loader.load('img/'+p.id+'-'+v+'.webp',t=>{upq.push(t);pump()});tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=2;
+    const m=new T.Mesh(geo,new T.MeshBasicMaterial({map:tx,transparent:true,alphaTest:.04,side:T.FrontSide}));
+    if(v==='back'){m.rotation.y=Math.PI;m.position.z=-.01}
+    g.add(m);if(v==='front')meshes.push(m);
+   });
+   ring.add(g);
+  });
+  // soft floor shadow
+  const sh=document.createElement('canvas');sh.width=sh.height=128;const x=sh.getContext('2d'),gr=x.createRadialGradient(64,64,4,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.10)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);
+  const fl=new T.Mesh(new T.PlaneGeometry(R*1.9,R*1.9),new T.MeshBasicMaterial({map:new T.CanvasTexture(sh),transparent:true,depthWrite:false}));fl.rotation.x=-Math.PI/2;fl.position.y=-1.55;scene.add(fl);
+  let w=1,h=1;function size(){w=host.clientWidth;h=host.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;const d=w<600?11.5:9.4;cam.position.set(0,.55,d);cam.lookAt(0,0,0);cam.updateProjectionMatrix();need=true}
+  let lastC=-1,need=true,rot=0,vel=0,target=null,drag=false,moved=0,lastX=0,visible=true,idleAt=0,last=0;
+  size();addEventListener('resize',size);
+  new IntersectionObserver(e=>{visible=e[0].isIntersecting;if(visible){need=true;loop()}}).observe(host);
+  const step=Math.PI*2/N;
+  function cur(){const k=Math.round(-rot/step);return((k%N)+N)%N}
+  function label(){const p=P[cur()];$('#tnm').innerHTML=p.name+'<small>'+egp(p.price)+'</small>'}
+  host.addEventListener('pointerdown',e=>{drag=true;moved=0;lastX=e.clientX;vel=0;target=null;host.classList.add('drag')});
+  addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lastX;lastX=e.clientX;moved+=Math.abs(dx);const d=dx/w*Math.PI*1.6;rot+=d;vel=d;need=true;loop()});
+  const up=()=>{if(!drag)return;drag=false;host.classList.remove('drag');if(moved>6){const k=Math.round((rot+vel*14)/step);target=k*step}label();loop()};
+  addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  host.addEventListener('click',()=>{if(moved<6)openP(P[cur()].id)});
+  const go=n=>{target=(Math.round(rot/step)+n)*step;loop()};
+  $('#tprev').onclick=()=>go(1);$('#tnext').onclick=()=>go(-1);$('#tgo').onclick=()=>openP(P[cur()].id);
+  const pos=geo.attributes.position;let raf=0;
+  function frame(t){
+   raf=0;if(!visible||document.hidden)return;
+   const dt=Math.min(.05,(t-last)/1000||.016);last=t;
+   if(target!==null){rot+=(target-rot)*Math.min(1,dt*7);if(Math.abs(target-rot)<.0008){rot=target;target=null;label()}vel=(target===null?0:vel);need=true}
+   else if(!drag&&Math.abs(vel)>1e-4){rot+=vel;vel*=.92;need=true}
+   if(need){
+    ring.rotation.y=rot;const cc=cur();if(cc!==lastC){lastC=cc;label()}
+    // cloth sway: bend plane in z from horizontal speed, cheap, shared geometry
+    const s=Math.max(-.5,Math.min(.5,(target!==null?(target-rot)*.5:vel*6)));
+    const a=pos.array;for(let i=0;i<a.length;i+=3){const y=base[i+1];a[i+2]=Math.sin(y*1.3+t*.0018)*.012+ (y+1.4)*(y+1.4)*.03*s}
+    pos.needsUpdate=true;
+    meshes.forEach((m,i)=>{const ang=((i/N*Math.PI*2+rot)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);const front=Math.cos(ang);m.parent.children.forEach(c=>c.material.opacity=.55+.45*(front*.5+.5))});
+    renderer.render(scene,cam);need=false;
+   }
+   if(target!==null||drag||Math.abs(vel)>1e-4||need)loop();
+   else if(!coarse){/* idle: tiny drift, desktop only */}
+  }
+  function loop(){if(!raf&&visible)raf=requestAnimationFrame(frame)}
+  window.__kilo3d={loop,get rot(){return rot}};
+  label();loop();
+ }catch(err){console.warn('3D unavailable',err);fail()}
+}
+const idle=()=>setTimeout(start,coarse?1800:900);if(document.readyState==='complete')idle();else addEventListener('load',idle);
+if('IntersectionObserver' in window)new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();start()}},{rootMargin:'900px 0px'}).observe(sec);
+})();
 </script>
 </body>
 </html>
