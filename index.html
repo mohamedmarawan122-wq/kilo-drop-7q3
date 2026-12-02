@@ -86,6 +86,7 @@ dialog::backdrop{background:rgba(17,17,17,.55)}
 .stage .views{position:relative;aspect-ratio:4/5;cursor:ew-resize}
 .stage .views img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .12s}
 .stage .views img.on{opacity:1}
+.stage .views img.flip{transform:scaleX(-1)}
 .spin{display:flex;align-items:center;gap:12px;margin-top:10px;font:500 11px var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .spin input{flex:1;accent-color:var(--red)}
 .info{padding:32px 32px 28px;display:flex;flex-direction:column;gap:18px}
@@ -259,7 +260,7 @@ const dlg=$('#pd');let cur,state;
 function openP(id){cur=pid(id);state={size:null,q:1,view:0};renderP();if(!dlg.open)dlg.showModal()}
 function renderP(){
  const p=cur;
- dlg.innerHTML=`<button class="close" id="pc">Close</button><div class="pd"><div class="stage"><div class="views" id="views">${['front','side','back'].map((v,i)=>`<img src="img/${p.id}-${v}.webp" alt="${p.name} hoodie, ${v} view" class="${i===state.view?'on':''}" draggable="false">`).join('')}</div><div class="spin"><span>Front</span><input type="range" id="spin" min="0" max="2" step="0.01" value="${state.view}" aria-label="Rotate hoodie"><span>Back</span></div></div>
+ dlg.innerHTML=`<button class="close" id="pc">Close</button><div class="pd"><div class="stage"><div class="views" id="views">${['front','side','back','side'].map((v,i)=>`<img src="img/${p.id}-${v}.webp" alt="${p.name} hoodie, ${v} view" class="${i===Math.round(state.view)%4?'on':''}${i===3?' flip':''}" draggable="false">`).join('')}</div><div class="spin"><span>Spin</span><input type="range" id="spin" min="0" max="4" step="0.01" value="${state.view}" aria-label="Rotate hoodie"><span>360&deg;</span></div></div>
  <div class="info"><div><div class="kicker">Heavyweight hoodie / 450 gsm</div><h2>${p.name}</h2></div>
  <div class="price">${egp(p.price)}${p.was?` <s style="color:var(--mute);font-size:15px">${egp(p.was)}</s>`:''}</div>
  <div><div class="lbl"><span>Colour: ${p.name}</span></div><div class="sw">${P.map(c=>`<button data-c="${c.id}" aria-pressed="${c.id===p.id}" aria-label="${c.name}" style="background:${c.hex}"></button>`).join('')}</div></div>
@@ -268,12 +269,15 @@ function renderP(){
  <button class="cta" id="add"><span>Add to bag</span><span>${egp(p.price*state.q)}</span></button>
  <ul class="specs"><li><span>Fabric</span><span>100% cotton, brushed fleece</span></li><li><span>Weight</span><span>450 gsm</span></li><li><span>Cut</span><span>Boxy, dropped shoulder</span></li><li><span>Made</span><span>Alexandria, small runs of 60</span></li></ul></div></div>`;
  const spin=$('#spin'),imgs=dlg.querySelectorAll('.views img');
- const show=v=>{state.view=v;const i=Math.round(v);imgs.forEach((m,k)=>m.classList.toggle('on',k===i));spin.value=v};
- spin.oninput=()=>show(+spin.value);
- const vw=$('#views');let dn=false,sx=0,sv=0;
- vw.onpointerdown=e=>{dn=true;sx=e.clientX;sv=state.view;vw.setPointerCapture(e.pointerId)};
- vw.onpointermove=e=>{if(!dn)return;const w=vw.clientWidth;let v=sv-(e.clientX-sx)/w*3;v=Math.max(0,Math.min(2,v));show(v)};
- vw.onpointerup=()=>dn=false;
+ const mod=v=>((v%4)+4)%4;
+ const show=v=>{v=mod(v);state.view=v;const i=Math.round(v)%4;imgs.forEach((m,k)=>m.classList.toggle('on',k===i));spin.value=v};
+ let raf=0;const stop=()=>{cancelAnimationFrame(raf);raf=0};
+ spin.oninput=()=>{stop();show(+spin.value)};
+ const vw=$('#views');let dn=false,sx=0,sv=0,lx=0,vel=0;
+ const glide=()=>{if(dn)return;if(Math.abs(vel)>.002){show(state.view+vel);vel*=.93;raf=requestAnimationFrame(glide)}else{const t=Math.round(state.view);const d=t-state.view;if(Math.abs(d)>.004){show(state.view+d*.18);raf=requestAnimationFrame(glide)}else{show(t);raf=0}}};
+ vw.onpointerdown=e=>{stop();dn=true;sx=lx=e.clientX;sv=state.view;vel=0;vw.setPointerCapture(e.pointerId)};
+ vw.onpointermove=e=>{if(!dn)return;const w=vw.clientWidth;vel=-(e.clientX-lx)/w*4;lx=e.clientX;sv+=vel;show(sv)};
+ vw.onpointerup=vw.onpointercancel=()=>{if(!dn)return;dn=false;raf=requestAnimationFrame(glide)};
  $('#pc').onclick=()=>dlg.close();
  dlg.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cur=pid(b.dataset.c);renderP()});
  dlg.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{state.size=b.dataset.s;renderP()});
